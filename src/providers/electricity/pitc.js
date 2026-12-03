@@ -1,8 +1,8 @@
 import axios from "axios";
 import * as cheerio from "cheerio";
 import { HttpsProxyAgent } from "https-proxy-agent";
-import { notFound, upstream } from "../../http/errors.js";
 import { buildSnapshot, documentFrom, parseAmount } from "../../domain/snapshot.js";
+import { fetchCcmsBill } from "./ccms.js";
 import { BASE_URL, prepareDocument, parsePitcHtml } from "./parsePitcHtml.js";
 
 // Shared PITC portal: https://bill.pitc.com.pk/{code}bill
@@ -48,29 +48,52 @@ function legacyFields(data) {
   };
 }
 
-async function fetchBill(provider, account, { includeDocument = false } = {}) {
-  const result = await getPITCBill(account, provider.code);
-  if (!result.success) {
-    const message = result.error || "Electricity bill request failed";
-    if (/timeout|unable to connect|failed to extract required tokens/i.test(message)) {
-      throw upstream("upstream_error", message);
-    }
-    throw notFound("bill_not_found", message);
-  }
-
+function pageFields(result) {
   const data = result.data || {};
   const parsed = parsePitcHtml(data.rawHtml || "");
   const html = prepareDocument(parsed ? parsed.html : data.rawHtml || "");
-  const fields = parsed ? parsed.fields : legacyFields(data);
+  return {
+    fields: parsed ? parsed.fields : legacyFields(data),
+    document: documentFrom(html, BASE_URL),
+  };
+}
 
-  return buildSnapshot({
-    utility: "electricity",
-    provider,
-    account,
-    source: provider.code,
-    document: includeDocument ? documentFrom(html, BASE_URL) : null,
-    fields,
-  });
+async function fetchBill(provider, account, { includeDocument = false } = {}) {
+  const details = fetchCcmsBill(account).then(
+    (fields) => ({ ok: true, fields }),
+    (error) => ({ ok: false, error }),
+  );
+  const page = includeDocument
+    ? getPITCBill(account, provider.code).then(
+        (result) => ({ ok: result.success, result }),
+        () => ({ ok: false, result: null }),
+      )
+    : Promise.resolve(null);
+
+  const [ccms, html] = await Promise.all([details, page]);
+  const printed = html && html.ok ? pageFields(html.result) : null;
+
+  if (ccms.ok) {
+    return buildSnapshot({
+      utility: "electricity",
+      provider,
+      account,
+      source: "ccms",
+      document: printed ? printed.document : null,
+      fields: ccms.fields,
+    });
+  }
+  if (printed) {
+    return buildSnapshot({
+      utility: "electricity",
+      provider,
+      account,
+      source: provider.code,
+      document: printed.document,
+      fields: printed.fields,
+    });
+  }
+  throw ccms.error;
 }
 
 async function getPITCBill(refNo, companyCode) {

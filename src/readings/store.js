@@ -11,6 +11,17 @@ async function latestReadings(uid) {
   return result.rows;
 }
 
+async function listReadings(uid, accountId) {
+  const result = await getPool().query(
+    `select id, account_id, reading, entered_at
+     from meter_readings
+     where uid = $1 and account_id = $2
+     order by entered_at desc, id desc`,
+    [uid, accountId],
+  );
+  return result.rows;
+}
+
 async function latestReading(uid, accountId) {
   const result = await getPool().query(
     `select reading, entered_at
@@ -33,4 +44,4 @@ async function insertReading(uid, accountId, reading) {
   return result.rows[0];
 }
 
-export { latestReadings, latestReading, insertReading };
+export { latestReadings, listReadings, latestReading, insertReading };

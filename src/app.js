@@ -32,9 +32,8 @@ function createApp() {
       version: "1.0.0",
       endpoints: {
         providers: "GET /api/v1/providers",
-        bills: "POST /api/v1/{utility}/{provider}/bills",
         me: "GET /api/v1/me",
-        accounts: "GET /api/v1/accounts",
+        bills: "GET /api/v1/me/bills",
         health: "GET /health",
       },
     });

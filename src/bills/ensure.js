@@ -38,7 +38,7 @@ async function storeSnapshot(provider, referenceNo, snapshot) {
 }
 
 async function fetchAndStore(provider, referenceNo) {
-  const snapshot = await provider.fetch(provider, referenceNo, { includeDocument: false });
+  const snapshot = await provider.fetch(provider, referenceNo, { includeDocument: true });
   return storeSnapshot(provider, referenceNo, snapshot);
 }
 

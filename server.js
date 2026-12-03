@@ -13,8 +13,7 @@ if (isMain) {
       app.listen(PORT, () => {
         console.log(`Utility bill API running on port ${PORT}`);
         console.log(`Providers: http://localhost:${PORT}/api/v1/providers`);
-        console.log(`Accounts:  http://localhost:${PORT}/api/v1/accounts`);
-        console.log(`Bills:     POST http://localhost:${PORT}/api/v1/{utility}/{provider}/bills`);
+        console.log(`Bills:     http://localhost:${PORT}/api/v1/me/bills`);
         console.log(`Health:    http://localhost:${PORT}/health`);
       });
     })

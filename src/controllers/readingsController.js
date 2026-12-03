@@ -2,7 +2,7 @@ import { badRequest, notFound } from "../http/errors.js";
 import { sendSuccess } from "../http/response.js";
 import { getPool } from "../db/pool.js";
 import { latestBill } from "../bills/store.js";
-import { insertReading, latestReading } from "../readings/store.js";
+import { insertReading, latestReading, listReadings } from "../readings/store.js";
 
 function asNumber(value) {
   if (value == null || value === "") return null;
@@ -13,10 +13,26 @@ function asNumber(value) {
 function present(row) {
   return {
     id: String(row.id),
-    accountId: String(row.account_id),
+    billId: String(row.account_id),
     value: Number(row.reading),
     enteredAt: new Date(row.entered_at).toISOString(),
   };
+}
+
+async function getReadings(req, res, next) {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) throw notFound("account_not_found", "Saved bill not found.");
+    const owned = await getPool().query(
+      "select id from saved_accounts where id = $1 and uid = $2",
+      [id, req.uid],
+    );
+    if (!owned.rows[0]) throw notFound("account_not_found", "Saved bill not found.");
+    const rows = await listReadings(req.uid, id);
+    sendSuccess(res, rows.map(present));
+  } catch (error) {
+    next(error);
+  }
 }
 
 async function postReading(req, res, next) {
@@ -55,4 +71,4 @@ async function postReading(req, res, next) {
   }
 }
 
-export { postReading, asNumber };
+export { getReadings, postReading, asNumber };
