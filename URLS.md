@@ -74,7 +74,7 @@ One list call carries the written bill for every saved reference. Home shows a f
 2. The user fills those fields. `POST /api/v1/me/bills` saves the reference. The new card appears on home and on the meter screen, because both screens read the same list.
 3. `GET /api/v1/me/bills` returns an array. Each object is one saved reference, with the written bill inside it: amount, status, dates, units, current reading, previous reading, charges, and history.
 4. Home shows the short line from that object: company, amount, status. The detail screen maps the same object into the full written layout.
-5. Print or share calls `GET /api/v1/me/bills/:id/document`. The company page is already stored on that month's `bills` row when the snapshot is saved. This call reads the stored page.
+5. Print or share calls `GET /api/v1/me/bills/:id/document`. Electricity details come back from CCMS first. The printable page is stored on that month's `bills` row after the response, in the background. This call reads the stored page.
 6. The meter screen shows `bill.meterReading` and `bill.previousReading` from the same list. Those are the company's numbers. When the user types a new number, the app calls `POST /api/v1/me/bills/:id/meter-readings`.
 
 `GET /api/v1/me/bills/:id` returns that same one object. The detail screen opened from home does not need it. Use it when the screen has only the id, for example after the list is no longer in memory.

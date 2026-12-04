@@ -37,9 +37,30 @@ async function storeSnapshot(provider, referenceNo, snapshot) {
   return row;
 }
 
+function rememberDocument(provider, referenceNo, row) {
+  if (!row || row.id == null) return;
+  const key = `document:${provider.code}:${referenceNo}`;
+  if (pending.has(key)) return;
+  const job = provider
+    .fetch(provider, referenceNo, { includeDocument: true })
+    .then(async (snapshot) => {
+      const document = snapshot && snapshot.data && snapshot.data.document;
+      if (!document || !document.content) return;
+      await saveDocument(row.id, document);
+    })
+    .catch((error) => {
+      console.error(error && error.message ? error.message : error);
+    })
+    .finally(() => pending.delete(key));
+  pending.set(key, job);
+}
+
 async function fetchAndStore(provider, referenceNo) {
-  const snapshot = await provider.fetch(provider, referenceNo, { includeDocument: true });
-  return storeSnapshot(provider, referenceNo, snapshot);
+  const electricity = provider.utility === "electricity";
+  const snapshot = await provider.fetch(provider, referenceNo, { includeDocument: !electricity });
+  const row = await storeSnapshot(provider, referenceNo, snapshot);
+  if (electricity) rememberDocument(provider, referenceNo, row);
+  return row;
 }
 
 async function loadBill(providerCode, referenceNo) {
